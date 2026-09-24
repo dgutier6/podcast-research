@@ -14,7 +14,9 @@ Status: product definition. No application or backend has been implemented. Obsi
 
 The first reference version uses Everything in Capital Markets is Downstream of Algorithms. Read the [reference digest](reference-digest.md), check its [source transcript](reference-transcript.md), and use the [review checklist](reference-review.md). User feedback established a preference for keeping numbers and entity references in the thematic narrative, removing their standalone sections. This is an editorial reference, not a validated generation benchmark.
 
-The second draft tests the same structure on a technical and company-focused interview: [Bret Taylor on building useful AI agents](sierra-digest.md). Its [source transcript](sierra-transcript.md) and [review notes](sierra-review.md) preserve the evidence and distinguish speaker claims from generated research connections. This draft is awaiting user review.
+The second draft tests the same structure on a technical and company-focused interview: [Bret Taylor on building useful AI agents](sierra-digest.md). Its [source transcript](sierra-transcript.md) and [review notes](sierra-review.md) preserve the evidence and distinguish speaker claims from generated research connections. The user approved this as a quality output, establishing a second editorial reference.
+
+The [generation workflow](generation-workflow.md) and [quality checklist](quality-review.md) turn these examples into reusable instructions. The automated pipeline remains to be implemented and validated.
 
 ## Core workflow
 
