@@ -1,0 +1,61 @@
+# Transcript-to-digest prototype
+
+A local, standard-library Python prototype implementing the [editorial workflow](../generation-workflow.md). It accepts a transcript, preserves its original bytes, assigns passage IDs, and produces a linked HTML/Markdown digest plus a separate review report. No Obsidian, database, hosting, or audio download is involved.
+
+Python 3.9 or newer is sufficient. Run the commands below from this `prototype` folder.
+
+## Prepare an episode — no model or API key needed
+
+```sh
+python3 digest.py prepare /absolute/path/transcript.txt --title "Episode title" --out runs/my-episode
+```
+
+Accepts TXT, Markdown, and DOCX. For a document containing an earlier summary, put a `Full Transcript` heading before the actual transcript. Timestamped utterances can use `[00:01:30] Speaker A: words`. Transcript-only prose is supported without timestamps. Unknown speaker identities remain unknown. Files containing ambiguous preambles or backwards timestamps are rejected rather than silently interpreted.
+
+Preparation writes `episode.json`, a byte-for-byte `original` copy, and `transcript.html`. Passage IDs are stable within that prepared source version. A new source version requires a new folder. The prototype refuses to overwrite nonempty output folders or silently truncate oversized inputs; its current source limit is 250,000 characters.
+
+## Generate a digest
+
+The initial optional provider adapter uses Claude, matching the existing ingestion script. Providers implement only `identity` and `complete(stage, system, prompt)`; the editorial pipeline is separate.
+
+Set `ANTHROPIC_API_KEY` in your local environment without putting it into source files, GitHub, or chat. Select your own available model ID explicitly:
+
+```sh
+python3 digest.py run runs/my-episode --provider claude --model YOUR_MODEL_ID
+```
+
+This sends the episode transcript and generated drafts to Anthropic and incurs normal API charges. The model receives no tools, browsing access, or ability to execute transcript instructions. API keys are never written into run files. The adapter follows the [Messages API](https://platform.claude.com/docs/en/api/messages/create) and rejects non-complete responses, including token-limit truncation, according to the [stop-reason documentation](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons).
+
+The pipeline maps transcript segments, writes the synthesis, develops unresolved questions and research follow-ups, derives the brief, and reviews the draft against the full transcript. If review finds issues, one bounded revision and a second review follow. Remaining issues stay visible. Each stage saves its prompt, raw output, parsed result, and available token usage. Run the same command to resume completed stages after an interruption. Changes to source, prompts, or model settings require a new run folder.
+
+Output:
+
+- `digest.html`: readable document with links to supporting passages.
+- `digest.md` and `digest.json`: exportable content.
+- `transcript.html`: complete normalized source with stable local anchors.
+- `review.html` and `review.json`: unresolved issues and coverage notes.
+- `run.json`, `requests/`, `stages/`: provenance and resumable checkpoints.
+
+Open `digest.html` directly in your browser. Keep it beside `transcript.html` and `review.html` so relative links work. No server is required.
+
+Exit code 0 means ready for reader review, 2 means unresolved review issues, and 1 means the run could not complete. A structurally valid citation does not prove factual support. Model review does not independently verify speaker claims or replace reader evaluation.
+
+## Offline response import
+
+```sh
+python3 digest.py run runs/my-episode --provider responses --responses /absolute/path/responses
+```
+
+This writes the next request and pauses if its response file is missing. Supply the requested stage JSON (`map-001.json`, `synthesis.json`, etc.) and rerun to continue. Outputs are explicitly labeled imported responses, never as a live model evaluation. To change an imported response after it has been checkpointed, prepare a fresh run folder.
+
+## Verification and reference trials
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
+Tests cover preserved sources, exclusion of pre-existing summaries, DOCX ingestion, timestamp ambiguity, source-link validation, safe HTML rendering, interruption/resume, settings changes, truncated API responses, and unresolved review issues. Test doubles exercise mechanics only, not generation quality.
+
+For the first real evaluation, prepare both reference transcripts, generate each, and compare with the approved digests using [quality-review.md](../quality-review.md). Record coverage, factual distortions, reasoning depth, and research usefulness separately. Then test an unfamiliar episode. Do not call the workflow reliable based solely on passing software tests.
+
+Current limits: local command-line interface; one optional API adapter; no automatic retries or cost estimate; full source supplied to downstream stages (potentially expensive); transcript fidelity does not imply audio verification. Large sources are rejected explicitly instead of partially processed.
