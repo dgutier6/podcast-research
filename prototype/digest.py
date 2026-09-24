@@ -72,6 +72,12 @@ class DigestError(Exception):
     pass
 
 
+class IncompleteResponse(DigestError):
+    def __init__(self, message, raw, metadata):
+        super().__init__(message)
+        self.raw, self.metadata = raw, metadata
+
+
 def read_json(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
@@ -148,7 +154,7 @@ def parse_transcript(text):
 def source_html(episode):
     rows = []
     for p in episode["passages"]:
-        label = " · ".join(x for x in (p["id"], p["timestamp"], p["speaker"]) if x)
+        label = " · ".join(x for x in (p["timestamp"] or "Passage " + str(int(p["id"][1:])), p["speaker"]) if x)
         rows.append('<section id="%s"><h2>%s</h2><p>%s</p></section>' %
                     (p["id"], html.escape(label), html.escape(p["text"])))
     return page(episode["title"] + " — source transcript", "".join(rows))
@@ -199,17 +205,18 @@ class Claude:
                     data=json.dumps(payload).encode(), headers={"Content-Type": "application/json",
                     "x-api-key": self.key, "anthropic-version": "2023-06-01"})
         try:
-            with urllib.request.urlopen(request, timeout=240) as response:
+            with urllib.request.urlopen(request, timeout=600) as response:
                 result = json.load(response)
         except urllib.error.HTTPError as error:
             # Avoid printing request headers or an arbitrary server body containing sensitive data.
             raise DigestError("Claude returned HTTP %s during %s; completed stages are saved." % (error.code, stage)) from None
         except (OSError, ValueError) as error:
             raise DigestError("Claude request failed during %s (%s). Completed stages are saved." % (stage, type(error).__name__)) from None
-        if result.get("stop_reason") != "end_turn":
-            raise DigestError("Incomplete Claude response (%s) at %s. Increase the token limit if truncated." % (result.get("stop_reason"), stage))
         text = "\n".join(b["text"] for b in result.get("content", []) if b.get("type") == "text")
-        return text, {"usage": result.get("usage", {}), "model": result.get("model"), "stop_reason": result.get("stop_reason")}
+        metadata = {"usage": result.get("usage", {}), "model": result.get("model"), "stop_reason": result.get("stop_reason")}
+        if result.get("stop_reason") != "end_turn":
+            raise IncompleteResponse("Incomplete Claude response (%s) at %s. The response is retained for diagnosis, not accepted as a completed stage." % (result.get("stop_reason"), stage), text, metadata)
+        return text, metadata
 
 
 class Responses:
@@ -329,7 +336,12 @@ def run(folder, provider):
                 print("Reusing " + name, flush=True)
                 return saved["result"]
         print("Generating " + name, flush=True)
-        raw, metadata = provider.complete(name, SYSTEM, prompt)
+        try:
+            raw, metadata = provider.complete(name, SYSTEM, prompt)
+        except IncompleteResponse as error:
+            (stage_dir / (name + ".incomplete.txt")).write_text(error.raw, encoding="utf-8")
+            save_json(stage_dir / (name + ".incomplete-metadata.json"), error.metadata)
+            raise
         (stage_dir / (name + ".raw.txt")).write_text(raw, encoding="utf-8")
         result = decode(raw)
         # A map may cite only the segment it actually saw.
@@ -346,6 +358,14 @@ def run(folder, provider):
         for name in ("questions", "followups", "brief"):
             draft[name] = stage(name, name, {"source": source, "draft": draft})
         review = stage("review", "review", {"source": source, "draft": draft})
+        # Preserve a readable first draft even if the subsequent revision cannot finish.
+        initial = folder / "initial-draft"
+        initial.mkdir(exist_ok=True)
+        initial_episode = dict(episode, title=episode["title"] + " — initial draft before revision")
+        save_json(initial / "digest.json", draft)
+        save_json(initial / "review.json", review)
+        (initial / "transcript.html").write_text(source_html(initial_episode), encoding="utf-8")
+        render(initial, initial_episode, draft, review, manifest["live_generation"])
         if review["issues"]:
             draft = stage("revise", "revise", {"source": source, "draft": draft, "review": review})
             review = stage("review-final", "review", {"source": source, "draft": draft})
@@ -368,30 +388,35 @@ def render(folder, episode, draft, review, live):
         # Generated text is prose, not executable HTML or arbitrary Markdown links.
         return re.sub(r"([\\`*_{}\[\]()#!|>])", r"\\\1", html.escape(value, quote=False))
 
+    labels = {p["id"]: p["timestamp"] or "Passage " + str(int(p["id"][1:])) for p in episode["passages"]}
+
+    def source_links(refs):
+        return ' '.join('<a href="transcript.html#%s">%s</a>' % (r, html.escape(labels[r])) for r in dict.fromkeys(refs))
+
     title = episode["title"]
     notice = ("Model-generated draft — reader review required." if live else
               "Imported-response draft — not a live generation test.")
     notice += " %d unresolved review issue(s). Citation links checked; factual support still requires review." % len(review["issues"])
     body = '<p class="notice">' + html.escape(notice) + '</p><p><a href="review.html">Review notes</a> · <a href="transcript.html">Full transcript</a></p>'
     md = ["# " + markdown_text(title), notice, "[Review notes](review.html) · [Full transcript](transcript.html)"]
-    sections = [("Executive brief", draft["brief"]["paragraphs"])]
-    sections += [(s["title"], s["paragraphs"]) for s in draft["synthesis"]["sections"]]
-    sections += [("Challenges and unresolved questions", draft["questions"]["paragraphs"]),
-                 ("Generated research follow-ups", draft["followups"]["paragraphs"])]
-    for heading, paragraphs in sections:
-        if not paragraphs:
+    sections = [("Executive brief", draft["brief"]["paragraphs"], 2), ("Detailed thematic synthesis", [], 2)]
+    sections += [(s["title"], s["paragraphs"], 3) for s in draft["synthesis"]["sections"]]
+    sections += [("Challenges and unresolved questions", draft["questions"]["paragraphs"], 2),
+                 ("Generated research follow-ups", draft["followups"]["paragraphs"], 2)]
+    for heading, paragraphs, level in sections:
+        if not paragraphs and heading != "Detailed thematic synthesis":
             continue
-        body += "<h2>" + html.escape(heading) + "</h2>"
-        md.append("## " + markdown_text(heading))
+        body += "<h%d>" % level + html.escape(heading) + "</h%d>" % level
+        md.append("#" * level + " " + markdown_text(heading))
         for p in paragraphs:
-            links = ' '.join('<a href="transcript.html#%s">%s</a>' % (r, r) for r in dict.fromkeys(p["sources"]))
+            links = source_links(p["sources"])
             body += "<p>" + html.escape(p["text"]) + " <small>" + links + "</small></p>"
-            md.append(markdown_text(p["text"]) + " " + " ".join("[%s](transcript.html#%s)" % (r, r) for r in dict.fromkeys(p["sources"])))
+            md.append(markdown_text(p["text"]) + " " + " ".join("[%s](transcript.html#%s)" % (labels[r], r) for r in dict.fromkeys(p["sources"])))
     (folder / "digest.html").write_text(page(title, body), encoding="utf-8")
     (folder / "digest.md").write_text("\n\n".join(md) + "\n", encoding="utf-8")
     review_body = '<p class="notice">Automated editorial review, not independent verification.</p><p>' + html.escape(review["coverage_notes"]) + '</p>'
     for issue in review["issues"]:
-        review_body += '<h2>' + html.escape(issue["severity"] + ": " + issue["location"]) + '</h2><p>' + html.escape(issue["detail"]) + '</p>'
+        review_body += '<h2>' + html.escape(issue["severity"] + ": " + issue["location"]) + '</h2><p>' + html.escape(issue["detail"]) + ' ' + source_links(issue["sources"]) + '</p>'
     (folder / "review.html").write_text(page("Review notes", review_body), encoding="utf-8")
 
 

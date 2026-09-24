@@ -26,7 +26,7 @@ python3 digest.py run runs/my-episode --provider claude --model YOUR_MODEL_ID
 
 This sends the episode transcript and generated drafts to Anthropic and incurs normal API charges. The model receives no tools, browsing access, or ability to execute transcript instructions. API keys are never written into run files. The adapter follows the [Messages API](https://platform.claude.com/docs/en/api/messages/create) and rejects non-complete responses, including token-limit truncation, according to the [stop-reason documentation](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons).
 
-The pipeline maps transcript segments, writes the synthesis, develops unresolved questions and research follow-ups, derives the brief, and reviews the draft against the full transcript. If review finds issues, one bounded revision and a second review follow. Remaining issues stay visible. Each stage saves its prompt, raw output, parsed result, and available token usage. Run the same command to resume completed stages after an interruption. Changes to source, prompts, or model settings require a new run folder.
+The pipeline maps transcript segments, writes the synthesis, develops unresolved questions and research follow-ups, derives the brief, and reviews the draft against the full transcript. If review finds issues, one bounded revision and a second review follow. Remaining issues stay visible. Each completed stage saves its prompt, raw output, parsed result, and available token usage. Requests allow up to ten minutes. Truncated responses are retained for diagnosis but never accepted as completed stages. A readable `initial-draft/` is saved before revision so a failed revision does not hide the first draft. Run the same command to resume completed stages after an interruption. Changes to source, prompts, or model settings require a new run folder.
 
 Output:
 
@@ -54,8 +54,12 @@ This writes the next request and pauses if its response file is missing. Supply 
 python3 -m unittest discover -s tests -v
 ```
 
-Tests cover preserved sources, exclusion of pre-existing summaries, DOCX ingestion, timestamp ambiguity, source-link validation, safe HTML rendering, interruption/resume, settings changes, truncated API responses, and unresolved review issues. Test doubles exercise mechanics only, not generation quality.
+Tests cover preserved sources, exclusion of pre-existing summaries, DOCX ingestion, timestamp ambiguity, source-link validation, safe HTML rendering, interruption/resume, settings changes, truncated API responses, failed-revision recovery, and unresolved review issues. Test doubles exercise mechanics only, not generation quality.
 
 For the first real evaluation, prepare both reference transcripts, generate each, and compare with the approved digests using [quality-review.md](../quality-review.md). Record coverage, factual distortions, reasoning depth, and research usefulness separately. Then test an unfamiliar episode. Do not call the workflow reliable based solely on passing software tests.
 
 Current limits: local command-line interface; one optional API adapter; no automatic retries or cost estimate; full source supplied to downstream stages (potentially expensive); transcript fidelity does not imply audio verification. Large sources are rejected explicitly instead of partially processed.
+
+## First live trial
+
+The Sierra-only trial generated an initial draft and review, but full-document revision hit the output limit. Its roughly 11,500-word draft is too long and contains source distortions that the reviewer did not reliably catch. This is not yet an editorial-quality replacement for the approved reference. See [VALIDATION.md](VALIDATION.md) for findings and next changes.
