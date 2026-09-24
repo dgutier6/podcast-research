@@ -145,6 +145,32 @@ class WorkflowTests(unittest.TestCase):
         with self.assertRaisesRegex(digest.DigestError, "exact draft unit"):
             digest.validate_locations({"issues": [{"location": "imaginary section"}]}, {"brief": {}})
 
+    def test_prefaced_fenced_json_and_ambiguous_blocks(self):
+        self.assertEqual(digest.decode('A preface.\n```json\n{"a": 1}\n```'), {"a": 1})
+        with self.assertRaises(digest.DigestError):
+            digest.decode('```json\n{}\n```\n```json\n{}\n```')
+
+    def test_measured_length_flags_overlong_brief(self):
+        block = {"text": "word " * 351, "sources": ["p0001"]}
+        draft = {"synthesis": {"sections": [{"title": "Short", "paragraphs": []}]},
+                 "questions": {"paragraphs": []}, "followups": {"paragraphs": []},
+                 "brief": {"paragraphs": [block]}}
+        self.assertEqual([i["location"] for i in digest.length_issues(draft)], ["brief"])
+
+    def test_editor_findings_trigger_revision_and_are_fingerprinted(self):
+        path = self.folder / "editor-review.json"
+        review = {"issues": [{"severity": "material", "location": "brief",
+                              "detail": "Clarify source qualification.", "sources": ["p0001"]}],
+                  "coverage_notes": "Editorial supplement."}
+        digest.save_json(path, review)
+        provider = FakeProvider()
+        digest.run(self.folder, provider)
+        self.assertIn("revise-brief", provider.calls)
+        review["issues"][0]["detail"] = "A different correction."
+        digest.save_json(path, review)
+        with self.assertRaisesRegex(digest.DigestError, "settings or source changed"):
+            digest.run(self.folder, FakeProvider())
+
     def test_missing_response_saves_request_without_faking_output(self):
         with self.assertRaisesRegex(digest.DigestError, "Waiting for"):
             digest.run(self.folder, digest.Responses(self.root / "responses"))
