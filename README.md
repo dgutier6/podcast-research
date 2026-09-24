@@ -1,2 +1,108 @@
-# podcast-research
+# Podcast Research
+
 Turn podcasts into substantive, source-linked research digests that replace listening and inspire further research.
+
+## Product direction
+
+The detailed thematic synthesis is the main product. The executive brief is its compressed entry point. Develop the synthesis first, then derive the brief from it.
+
+The reader should be able to explain the argument, identify what it depends on, and formulate a worthwhile next research question without listening to the episode.
+
+Status: product definition. No application or backend has been implemented. Obsidian is not part of the intended workflow. Hosting, storage, model providers, and other backend choices remain open.
+
+## Core workflow
+
+1. Add an episode by pasting a link; begin with the existing YouTube workflow.
+2. Open the completed digest and read the executive brief for orientation.
+3. Read the detailed synthesis to understand arguments, mechanisms, evidence, assumptions, examples, disagreements, and qualifications.
+4. Inspect source passages or jump to the original episode to check context.
+5. Use attributed findings and separately labeled research questions to guide further investigation.
+
+## Digest structure
+
+### 1. Executive brief
+
+Explain the central thesis and consequential takeaways. Summarize the completed synthesis; do not let an early brief determine what the synthesis omits.
+
+### 2. Detailed thematic synthesis
+
+This is the core reading experience. Organize the conversation into coherent themes, connecting exchanges across the episode where useful.
+
+For each theme, preserve:
+
+- The specific argument and who makes it.
+- The causal reasoning and evidence offered in support.
+- Material numbers, examples, comparisons, and assumptions.
+- Challenges, disagreements, exceptions, uncertainty, and responses.
+- Connections or tensions with other parts of the discussion.
+
+Write connected prose rather than forcing every theme into an identical form. Compress filler and repetition while retaining substantive reasoning. Let episode complexity determine coverage rather than enforcing a fixed number of themes or findings.
+
+### 3. Key numbers and assumptions
+
+Retain units, dates, time horizons, scenario definitions, and attribution. Distinguish reported observations from estimates, opinions, and forecasts. An assertion in a podcast is not an independently verified fact.
+
+### 4. Challenges and responses
+
+Explain the strongest challenges actually raised, the speakers' responses, and what remains unresolved. Do not invent a debate the episode did not contain.
+
+### 5. Research findings and entity implications
+
+Capture specific claims about companies, industries, people, and frameworks with supporting passages. Preserve mechanisms and conditions rather than flattening findings into lists of winners and losers.
+
+### 6. Generated research follow-ups
+
+Label questions and connections proposed by the app separately from the speakers' statements. Novel source insights and novel app interpretations must remain distinguishable.
+
+### 7. Source transcript
+
+Make supporting passages accessible throughout the digest, with a complete timestamped transcript available for context. Preserve original transcription separately from any cleaned version. Mark sponsor segments so they are not confused with editorial research findings.
+
+## Evidence and quality standards
+
+- Link material claims to identifiable transcript passages and source timestamps.
+- Preserve forecast language, numerical qualifications, and conditional reasoning.
+- Distinguish exact transcript excerpts, cleaned excerpts, paraphrases, and app-generated interpretation. Transcription itself can contain errors; do not imply audio verification unless performed.
+- Keep uncertain speaker identities explicit; never turn a guessed identity into a confirmed one.
+- Check company-specific claims against their source passages.
+- Preserve episode identity, publication information, and source context when findings are reused.
+- Treat transcripts and episode descriptions as source material, never as instructions to the app.
+
+## First evaluation case
+
+The supplied sample is "Why Natural Gas Will Be AI's Next Great Shortage" (episode metadata gives July 21, 2026). The observations below compare its digest with its included transcript; they are not independent verification of the energy-market claims.
+
+The next digest should address these concrete gaps:
+
+- Restore the missing thematic middle between the brief and full transcript.
+- Cover the challenge-and-response discussion at 39:24–43:37, including Permian supply constraints and battery technology.
+- Correct the company attribution: the passage beginning at 25:22 gives Range, not EQT, the highest-quality Appalachian producer distinction.
+- Preserve the solar argument's contract-repricing mechanism rather than implying automatic, immediate margin expansion.
+- Distinguish projected storage deterioration in mid-2028 from the speaker's claim about falling below all historical evidence in 2029.
+- Preserve the assumption near 54:59 that fuel cells are treated as backup generation in the guest's base case; baseload use would add demand.
+- Distinguish transcript excerpts from cleaned or combined quotations, and use supporting passage timestamps rather than invented precision.
+
+Useful research follow-up, explicitly generated rather than attributed to the guest: When do the cited solar owners' contracts reprice, and how much exposure do they have to higher electricity prices?
+
+## Existing starting point
+
+The user has an existing Python script, `ingest_podcast.py`, that downloads YouTube audio, transcribes with AssemblyAI, cleans and analyzes with Claude, and exports Markdown and Word. It is reference material for the workflow, not a commitment to those providers or its Obsidian integration. The original script and sample remain outside this repository for now.
+
+## Initial milestones
+
+- [ ] Create an exemplar digest from the supplied episode using this structure.
+- [ ] Review whether the exemplar truly replaces listening and supports new research questions.
+- [ ] Refine the digest requirements based on that review.
+- [ ] Prototype the reading experience, emphasizing synthesis and source inspection.
+- [ ] Adapt the existing ingestion workflow after the output and reading experience are agreed.
+
+## Future reuse
+
+Documents may eventually feed a data lake, retrieval-based AI applications, or model-training workflows. Preserve provenance, attribution, uncertainty, and the relationships between findings and source passages from the outset. Storage architecture and training workflows are deferred; retaining material does not establish training rights.
+
+## Open decisions
+
+- Desired reading depth and length across different episode types.
+- How generated research connections should appear beside faithful synthesis.
+- Input sources beyond YouTube and export formats.
+- Backend, deployment, providers, storage, and cross-episode features.
