@@ -120,18 +120,6 @@ Hiring provides a concrete example of communicating to select rather than merely
 
 **Scale dominance is forecast rather than demonstrated.** The move to recurring compute costs is the guest’s proposed mechanism; no detailed economics establish that every AI application must have low margins or that all returns accrue to the largest providers. This is an analytical limit of the discussion, not a counterargument raised and answered in the episode. [56:49](reference-transcript.md#t005649)
 
-## Key numbers and their proper interpretation
-
-| Figure | What it represents in the conversation | Evidence status |
-|---|---|---|
-| Seven years old, $8 million revenue, 200% recent annual growth | Illustration of a late-inflecting company whose history damages its fundraising story | Guest example; no named company or matched valuation comparison. [01:30](reference-transcript.md#t000130) |
-| Three-times liquidation preference | One example of demanding insider-bridge terms | Guest observation; not a stated market average. [01:30](reference-transcript.md#t000130) |
-| Roughly a decade | Time over which private-fund cash returns may take to materialize | Generalized premise for the narrative argument. [01:30](reference-transcript.md#t000130) |
-| More than sixty percent | Interviewer’s approximate portfolio share outside pure software, measured by investment market value | Portfolio-specific observation, not industry allocation data. [56:06](reference-transcript.md#t005606) |
-| $50 million fund and $500,000 versus $500 million personal wealth | Comparison of managers’ psychological relationships to identical fund sizes | Hypothetical illustration, not a performance study. [01:06:15](reference-transcript.md#t010615) |
-| Ten-percent upfront fee, no GP commitment, plus carry | An extreme access-vehicle structure the guest says he has seen | Anecdote; separate from his examples of indefinite fee terms. [01:10:51](reference-transcript.md#t011051) |
-| One page and percentage of net worth committed | Rainwater anecdote about clarity and conviction | Recounted heuristic, not independently verified here. [01:13:57](reference-transcript.md#t011357) |
-
 ## Companies and institutions in context
 
 | Entity or group | Why it matters to this episode |

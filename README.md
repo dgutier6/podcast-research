@@ -42,23 +42,21 @@ For each theme, preserve:
 
 Write connected prose rather than forcing every theme into an identical form. Compress filler and repetition while retaining substantive reasoning. Let episode complexity determine coverage rather than enforcing a fixed number of themes or findings.
 
-### 3. Key numbers and assumptions
+Keep useful numbers and assumptions beside the arguments they support, retaining units, dates, scenario definitions, and attribution. Distinguish observations from estimates, examples, and forecasts. Do not add a standalone key-numbers section by default. Use a numerical table only when it enables a meaningful comparison or calculation, rather than repeating figures from the prose.
 
-Retain units, dates, time horizons, scenario definitions, and attribution. Distinguish reported observations from estimates, opinions, and forecasts. An assertion in a podcast is not an independently verified fact.
-
-### 4. Challenges and responses
+### 3. Challenges and responses
 
 Explain the strongest challenges actually raised, the speakers' responses, and what remains unresolved. Do not invent a debate the episode did not contain.
 
-### 5. Research findings and entity implications
+### 4. Research findings and entity implications
 
 Capture specific claims about companies, industries, people, and frameworks with supporting passages. Preserve mechanisms and conditions rather than flattening findings into lists of winners and losers.
 
-### 6. Generated research follow-ups
+### 5. Generated research follow-ups
 
 Label questions and connections proposed by the app separately from the speakers' statements. Novel source insights and novel app interpretations must remain distinguishable.
 
-### 7. Source transcript
+### 6. Source transcript
 
 Make supporting passages accessible throughout the digest, with a complete timestamped transcript available for context. Preserve original transcription separately from any cleaned version. Mark sponsor segments so they are not confused with editorial research findings.
 

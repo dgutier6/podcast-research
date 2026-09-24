@@ -2,7 +2,7 @@
 
 ## Status
 
-First editorial draft for user review. Source: the supplied Word document for Everything in Capital Markets is Downstream of Algorithms. The exemplar is in reference-digest.md; its complete source transcript is in reference-transcript.md. Backend and model choices remain open.
+Editorial draft revised after initial user feedback. Source: the supplied Word document for Everything in Capital Markets is Downstream of Algorithms. The exemplar is in reference-digest.md; its complete source transcript is in reference-transcript.md. Backend and model choices remain open.
 
 ## Acceptance checklist
 
@@ -44,3 +44,7 @@ The first nine checks describe editorial work completed, not independent verific
 ## Next revision
 
 Revise this artifact after user feedback before treating it as an approved quality target or encoding its editorial choices into a generation workflow.
+
+## Feedback incorporated
+
+The standalone key-numbers section was not helpful. Removed it from the exemplar; its useful figures already remain in the thematic synthesis. Updated the product requirements to keep numbers in context and use numerical tables only when they support a meaningful comparison or calculation.
