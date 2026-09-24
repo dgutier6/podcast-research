@@ -10,6 +10,10 @@ The reader should be able to explain the argument, identify what it depends on, 
 
 Status: product definition. No application or backend has been implemented. Obsidian is not part of the intended workflow. Hosting, storage, model providers, and other backend choices remain open.
 
+## Reference digest for review
+
+The first exemplar uses a different episode, Everything in Capital Markets is Downstream of Algorithms. Read the [reference digest](reference-digest.md), check its [source transcript](reference-transcript.md), and use the [review checklist](reference-review.md) to guide feedback. It is an editorial draft awaiting user review, not an approved generation benchmark.
+
 ## Core workflow
 
 1. Add an episode by pasting a link; begin with the existing YouTube workflow.
@@ -90,7 +94,7 @@ The user has an existing Python script, `ingest_podcast.py`, that downloads YouT
 
 ## Initial milestones
 
-- [ ] Create an exemplar digest from the supplied episode using this structure.
+- [x] Create an exemplar digest using this structure, based on the subsequently supplied capital-markets episode.
 - [ ] Review whether the exemplar truly replaces listening and supports new research questions.
 - [ ] Refine the digest requirements based on that review.
 - [ ] Prototype the reading experience, emphasizing synthesis and source inspection.
