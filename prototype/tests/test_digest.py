@@ -85,6 +85,8 @@ class WorkflowTests(unittest.TestCase):
         self.assertLess(provider.calls.index("synthesis"), provider.calls.index("brief"))
         rendered = (self.folder / "digest.html").read_text()
         self.assertIn('href="transcript.html#p0001"', rendered)
+        self.assertIn('>00:01</a>', rendered)
+        self.assertIn('<h2>Detailed thematic synthesis</h2>', rendered)
         self.assertNotIn("<script>", rendered)
         self.assertIn("&lt;script&gt;", rendered)
         self.assertIn('id="p0001"', (self.folder / "transcript.html").read_text())
@@ -123,6 +125,23 @@ class WorkflowTests(unittest.TestCase):
             digest.run(self.folder, digest.Responses(self.root / "responses"))
         self.assertTrue((self.folder / "requests/map-001.json").exists())
         self.assertFalse((self.folder / "digest.html").exists())
+
+    def test_failed_revision_preserves_readable_initial_draft(self):
+        with self.assertRaises(digest.DigestError):
+            digest.run(self.folder, FakeProvider(fail="revise", unresolved=True))
+        self.assertTrue((self.folder / "initial-draft/digest.html").exists())
+        self.assertTrue((self.folder / "initial-draft/transcript.html").exists())
+        self.assertFalse((self.folder / "digest.html").exists())
+        self.assertEqual(digest.read_json(self.folder / "run.json")["status"], "incomplete")
+
+    def test_incomplete_response_is_saved_but_never_checkpointed(self):
+        class Truncated(FakeProvider):
+            def complete(self, *args):
+                raise digest.IncompleteResponse("truncated", '{"themes": [', {"stop_reason": "max_tokens"})
+        with self.assertRaises(digest.IncompleteResponse):
+            digest.run(self.folder, Truncated())
+        self.assertEqual((self.folder / "stages/map-001.incomplete.txt").read_text(), '{"themes": [')
+        self.assertFalse((self.folder / "stages/map-001.json").exists())
 
     def test_truncated_api_response_is_not_accepted(self):
         with patch.dict(digest.os.environ, {"ANTHROPIC_API_KEY": "test-only"}):
