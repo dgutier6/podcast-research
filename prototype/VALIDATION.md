@@ -1,6 +1,6 @@
 # Prototype validation — 2026-09-24
 
-Fourteen automated tests pass, covering ingestion, preservation, citation structure, safe rendering, resumption, changed-source rejection, API truncation, readable recovery after failed revision, and unresolved issues.
+Nineteen automated tests pass, covering ingestion, preservation, citation structure, safe rendering, resumption, changed-source rejection, API truncation, readable recovery after failed revision, unresolved issues, selective section revision, and invalid review locations.
 
 Both reference transcripts were prepared locally: capital markets has 93 passages and Sierra has 218. Only Sierra was sent to Anthropic for this live trial, as explicitly authorized by the user.
 
@@ -22,10 +22,34 @@ The local trial retains its generated draft, raw stage checkpoints, and an asses
 
 Completed responses reported 260,083 input tokens and 43,357 output tokens. This excludes the timed-out synthesis and truncated revision; it is not a complete billing total.
 
-## Next changes before another live trial
+## Version 0.2 changes
 
 - Give the brief and total document an explicit reading-length budget informed by the approved reference.
 - Require thematic consolidation and selective research follow-ups.
 - Check individual claims directly against cited passages, including exact numerical scenarios; require actionable discrepancies, not confirmations.
 - Revise sections separately to avoid whole-document output overflow.
 - Retest Sierra before processing another episode.
+
+The above changes are implemented as prompt guidance and bounded section revision. The second Sierra-only trial is complete; results follow below.
+
+## Sierra second trial — 2026-09-24
+
+The Sierra-only trial completed synthesis, brief, source review, individual section revisions, and final review. It used Claude Sonnet 4.6 and reused the six unchanged mapping requests by exact fingerprint. A separate assistant source audit supplemented the model review; this is an assisted trial, not autonomous editorial validation.
+
+| Measure | First trial | Second automatic trial |
+| --- | ---: | ---: |
+| Total prose words | 11,518 | 5,547 |
+| Executive brief | 1,719 | 322 |
+| Synthesis themes | 19 | 13 |
+| Research follow-ups | 11 | 6 |
+| Revision completed | No | Yes |
+
+The synthesis is 4,320 words versus a 3,000–3,800-word target; questions are 255 versus a 250-word ceiling. Follow-ups are 650 words. The automatic run ends with `needs_revision`. A separate reader copy is 5,676 words after focused source corrections and restored coverage, versus approximately 4,865 in the approved reference.
+
+The new reviewer still included confirmations in its issue list, missed errors, and underestimated word counts. Code now measures lengths directly. Revisions corrected the missing ChatGPT-memory qualification, the added independence assumption, and hypothetical supplier proportions. The pricing ratio was restored but its interpretation still needed clarification. The healthcare/car-insurance conflation survived automatic revision.
+
+The reader copy makes those remaining focused corrections; states the unnamed retailer’s 2–3x conversations and roughly unchanged total costs separately; attributes automation figures to Taylor; removes a garbled website name; restores his small-team-versus-competitive-growth counterargument and channel-substitution qualifications; and uses Taylor/the host consistently. Original automatic results remain unchanged. These checks are focused transcript comparisons, not exhaustive fact-checking or audio verification.
+
+Recovery: the first review returned a valid fenced JSON object preceded by prose. The parser initially rejected it. It now accepts one unambiguous fenced object and the saved response was recovered without a second API call. Original review usage metadata was unavailable after that parse failure; usage totals would therefore be incomplete. Future completed responses save metadata before parsing.
+
+Next quality experiment: build a fresh synthesis directly from source instead of anchoring on fallible old maps, then verify a compact claim/evidence ledger. Do not process another episode as part of this Sierra-only authorization.

@@ -248,9 +248,11 @@ class Responses:
 
 def decode(text):
     text = text.strip()
-    if text.startswith("```"):
-        text = re.sub(r"^```(?:json)?\s*", "", text)
-        text = re.sub(r"\s*```$", "", text)
+    # Accept a single fenced JSON object with incidental surrounding prose.
+    # Multiple blocks remain ambiguous and are rejected.
+    fenced = re.findall(r"```(?:json)?\s*\n(.*?)\n```", text, re.S)
+    if len(fenced) == 1:
+        text = fenced[0].strip()
     try:
         value = json.loads(text)
     except ValueError:
@@ -317,6 +319,28 @@ def chunks(passages, budget=24000):
         yield group
 
 
+def length_issues(draft):
+    """Deterministic word counts; never trust a model's estimate of its output length."""
+    units = draft_units(draft)
+    limits = {"brief": 350, "questions": 250, "followups": 650}
+    synthesis_total = sum(len(p["text"].split()) for key, unit in units.items()
+                          if key.startswith("synthesis-") for p in unit["paragraphs"])
+    issues = []
+    for key, unit in units.items():
+        count = sum(len(p["text"].split()) for p in unit["paragraphs"])
+        if key.startswith("synthesis-"):
+            limit = max(120, int(3800 / len(draft["synthesis"]["sections"])))
+            exceeded = synthesis_total > 3800 and count > limit
+        else:
+            limit = limits[key]
+            exceeded = count > limit
+        if exceeded:
+            issues.append({"severity": "minor", "location": key,
+                "detail": "Measured length: %d words; revise toward %d words or fewer, retaining distinctive evidence. Synthesis total: %d words (target at most 3800)." % (count, limit, synthesis_total),
+                "sources": list(dict.fromkeys(r for p in unit["paragraphs"] for r in p["sources"]))})
+    return issues
+
+
 def draft_units(draft):
     units = {"synthesis-%03d" % i: section
              for i, section in enumerate(draft["synthesis"]["sections"], 1)}
@@ -338,6 +362,11 @@ def run(folder, provider):
     stage_dir.mkdir(exist_ok=True)
     identity = {"episode": fingerprint(episode), "prompts": fingerprint([SYSTEM, PROMPTS]),
                 "prompt_version": PROMPT_VERSION, "provider": provider.identity, "version": VERSION}
+    editor_path = folder / "editor-review.json"
+    editor_review = read_json(editor_path) if editor_path.exists() else None
+    if editor_review is not None:
+        validate("review", editor_review, allowed)
+        identity["editor_review"] = fingerprint(editor_review)
     manifest_path = folder / "run.json"
     if manifest_path.exists() and read_json(manifest_path)["identity"] != identity:
         raise DigestError("Run settings or source changed. Prepare a new output folder; existing results were preserved.")
@@ -365,6 +394,7 @@ def run(folder, provider):
             save_json(stage_dir / (name + ".incomplete-metadata.json"), error.metadata)
             raise
         (stage_dir / (name + ".raw.txt")).write_text(raw, encoding="utf-8")
+        save_json(stage_dir / (name + ".metadata.json"), metadata)
         result = decode(raw)
         # A map may cite only the segment it actually saw.
         stage_allowed = {p["id"] for p in context["passages"]} if kind == "map" else allowed
@@ -381,6 +411,11 @@ def run(folder, provider):
             draft[name] = stage(name, name, {"source": source, "draft": draft})
         review = stage("review", "review", {"source": source, "units": draft_units(draft)})
         validate_locations(review, draft_units(draft))
+        if editor_review is not None:
+            validate_locations(editor_review, draft_units(draft))
+            review = {"issues": review["issues"] + editor_review["issues"],
+                      "coverage_notes": review["coverage_notes"] + "\nEditor supplement: " + editor_review["coverage_notes"]}
+        review["issues"].extend(length_issues(draft))
         # Preserve a readable first draft even if the subsequent revision cannot finish.
         initial = folder / "initial-draft"
         initial.mkdir(exist_ok=True)
@@ -396,13 +431,14 @@ def run(folder, provider):
                 issues = [i for i in review["issues"] if i["location"] == key]
                 if not issues:
                     continue
-                budget = "250–350 words" if key == "brief" else "at most 650 words" if key == "followups" else "at most 250 words" if key == "questions" else "250–400 words"
+                budget = "250–350 words" if key == "brief" else "at most 650 words" if key == "followups" else "at most 250 words" if key == "questions" else str(max(120, int(3600 / len(draft["synthesis"]["sections"])))) + " words maximum"
                 revised = stage("revise-" + key, "revise", {"source": source, "unit": unit,
                                 "issues": issues, "word_budget": budget})
                 blocks(revised["paragraphs"], key, allowed, key not in ("questions", "followups"))
                 unit["paragraphs"] = revised["paragraphs"]
             review = stage("review-final", "review", {"source": source, "units": draft_units(draft)})
             validate_locations(review, draft_units(draft))
+            review["issues"].extend(length_issues(draft))
         save_json(folder / "digest.json", draft)
         save_json(folder / "review.json", review)
         render(folder, episode, draft, review, manifest["live_generation"])
