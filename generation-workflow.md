@@ -1,6 +1,6 @@
 # Digest generation workflow
 
-Status: editorial instructions and reusable prompts. The automated pipeline has not yet been implemented or validated. Backend, storage, hosting, and model-provider choices remain open.
+Status: editorial instructions and reusable prompts. A [local prototype](prototype/README.md) now implements these stages. Live generation quality remains unvalidated; see [validation status](prototype/VALIDATION.md). Backend, storage, hosting, and model-provider choices remain open.
 
 ## Editorial references
 
@@ -79,4 +79,4 @@ The existing `ingest_podcast.py` is a reference for ingestion, not a commitment 
 
 First test generation on the two existing repository transcripts without retranscription. Compare outputs with the source evidence, editorial references, and quality checklist. Record prompt versions, source versions, generation settings, review scope, and remaining defects. Then test additional episode types before claiming repeatability.
 
-Implementation and repeated generation testing remain outstanding.
+The first implementation is available in [prototype/](prototype/README.md). Repeated live generation testing and comparison with the approved examples remain outstanding.
