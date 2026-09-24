@@ -29,9 +29,9 @@ class FakeProvider:
         elif stage == "synthesis":
             data = synthesis
         elif stage.startswith("review"):
-            data = {"issues": [{"severity": "material", "location": "synthesis", "detail": "A limitation is missing.", "sources": ["p0001"]}] if self.unresolved else [], "coverage_notes": "Fixture review, not model evaluation."}
-        elif stage == "revise":
-            data = {"synthesis": synthesis, "questions": {"paragraphs": []}, "followups": {"paragraphs": [block]}, "brief": {"paragraphs": [block]}}
+            data = {"issues": [{"severity": "material", "location": "synthesis-001", "detail": "A limitation is missing.", "sources": ["p0001"]}] if self.unresolved else [], "coverage_notes": "Fixture review, not model evaluation."}
+        elif stage.startswith("revise-"):
+            data = {"paragraphs": [block]}
         else:
             data = {"paragraphs": [] if stage == "questions" else [block]}
         return json.dumps(data), {"fixture": True}
@@ -116,9 +116,34 @@ class WorkflowTests(unittest.TestCase):
         provider = FakeProvider(unresolved=True)
         result = digest.run(self.folder, provider)
         self.assertEqual(result["status"], "needs_revision")
-        self.assertEqual(provider.calls.count("revise"), 1)
+        self.assertEqual(provider.calls.count("revise-synthesis-001"), 1)
         self.assertIn("review-final", provider.calls)
         self.assertIn("1 unresolved", (self.folder / "digest.html").read_text())
+
+    def test_revision_changes_only_flagged_unit(self):
+        class Selective(FakeProvider):
+            def complete(self, stage, system, prompt):
+                raw, metadata = super().complete(stage, system, prompt)
+                value = json.loads(raw)
+                if stage == "review":
+                    value["issues"] = [{"severity": "material", "location": "brief",
+                                        "detail": "Clarify the example.", "sources": ["p0001"]}]
+                elif stage == "revise-brief":
+                    value = {"paragraphs": [{"text": "Corrected brief.", "sources": ["p0001"]}]}
+                return json.dumps(value), metadata
+        provider = Selective()
+        result = digest.run(self.folder, provider)
+        initial = digest.read_json(self.folder / "initial-draft/digest.json")
+        final = digest.read_json(self.folder / "digest.json")
+        self.assertEqual(result["status"], "ready_for_reader_review")
+        self.assertEqual(final["brief"]["paragraphs"][0]["text"], "Corrected brief.")
+        for key in ("synthesis", "questions", "followups"):
+            self.assertEqual(initial[key], final[key])
+        self.assertEqual([s for s in provider.calls if s.startswith("revise")], ["revise-brief"])
+
+    def test_invalid_review_location_is_rejected(self):
+        with self.assertRaisesRegex(digest.DigestError, "exact draft unit"):
+            digest.validate_locations({"issues": [{"location": "imaginary section"}]}, {"brief": {}})
 
     def test_missing_response_saves_request_without_faking_output(self):
         with self.assertRaisesRegex(digest.DigestError, "Waiting for"):
@@ -128,7 +153,7 @@ class WorkflowTests(unittest.TestCase):
 
     def test_failed_revision_preserves_readable_initial_draft(self):
         with self.assertRaises(digest.DigestError):
-            digest.run(self.folder, FakeProvider(fail="revise", unresolved=True))
+            digest.run(self.folder, FakeProvider(fail="revise-synthesis-001", unresolved=True))
         self.assertTrue((self.folder / "initial-draft/digest.html").exists())
         self.assertTrue((self.folder / "initial-draft/transcript.html").exists())
         self.assertFalse((self.folder / "digest.html").exists())
