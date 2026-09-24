@@ -26,7 +26,7 @@ Test the accepted core structure on a technical and company-focused interview: e
 - [ ] User confirms that the synthesis replaces listening without becoming too long or repetitive.
 - [ ] User identifies whether the new connections are useful research prompts.
 
-These are editorial checks of source fidelity, not independent verification of the speaker's claims. The draft remains open to review.
+These are editorial checks of source fidelity, not independent verification of the speaker's claims. The user described this digest as a quality output, establishing it as an approved editorial reference. The specific reader questions below remain available for further feedback; this approval does not independently verify speaker claims or validate an automated pipeline.
 
 ## Comparison with the first reference
 
