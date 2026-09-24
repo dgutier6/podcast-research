@@ -8,15 +8,15 @@ The detailed thematic synthesis is the main product. The executive brief is its 
 
 The reader should be able to explain the argument, identify what it depends on, and formulate a worthwhile next research question without listening to the episode.
 
-Status: a [local transcript-to-digest prototype](prototype/README.md) is implemented, with 14 passing tests and both reference transcripts prepared. The first Sierra-only live trial generated a draft and review, but revision hit the output limit. The draft is too long and has source-fidelity issues; see [trial findings and next steps](prototype/VALIDATION.md).  No hosted app or backend is implemented. Obsidian is not part of the intended workflow. Hosting, storage, model providers, and other backend choices remain open.
+Status: a [local transcript-to-digest prototype](prototype/README.md) is implemented with 19 passing tests. The second Sierra-only trial completed section revisions and reduced the automatic draft from 11,518 to 5,547 words, including a 322-word brief. It still needed editorial source corrections; this is not autonomous quality validation. See [trial findings and remaining limits](prototype/VALIDATION.md). No hosted application or backend has been implemented. Obsidian is not part of the intended workflow. Hosting, storage, model providers, and other backend choices remain open.
 
-## Reference digest for review
+## Editorial references and generation workflow
 
 The first reference version uses Everything in Capital Markets is Downstream of Algorithms. Read the [reference digest](reference-digest.md), check its [source transcript](reference-transcript.md), and use the [review checklist](reference-review.md). User feedback established a preference for keeping numbers and entity references in the thematic narrative, removing their standalone sections. This is an editorial reference, not a validated generation benchmark.
 
-The second draft tests the same structure on a technical and company-focused interview: [Bret Taylor on building useful AI agents](sierra-digest.md). Its [source transcript](sierra-transcript.md) and [review notes](sierra-review.md) preserve the evidence and distinguish speaker claims from generated research connections. The user approved this as a quality output, establishing a second editorial reference.
+The second reference tests the same structure on a technical and company-focused interview: [Bret Taylor on building useful AI agents](sierra-digest.md). Its [source transcript](sierra-transcript.md) and [review notes](sierra-review.md) preserve the evidence and distinguish speaker claims from generated research connections. The user approved its output quality.
 
-The [generation workflow](generation-workflow.md) and [quality checklist](quality-review.md) turn these examples into reusable instructions. The [prototype](prototype/README.md) implements these stages; see [validation status](prototype/VALIDATION.md) for completed checks and the remaining live evaluation.
+Both examples now guide the [generation workflow and reusable prompts](generation-workflow.md) and [quality review criteria](quality-review.md). The [prototype](prototype/README.md) implements the generation stages. Live editorial testing is underway; the latest Sierra trial still required assistance.
 
 ## Core workflow
 
