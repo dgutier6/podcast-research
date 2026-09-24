@@ -6,9 +6,7 @@ Turn podcasts into substantive, source-linked research digests that replace list
 
 The detailed thematic synthesis is the main product. The executive brief is its compressed entry point. Develop the synthesis first, then derive the brief from it.
 
-The reader should be able to explain the argument, identify what it depends on, and formulate a worthwhile next research question without listening to the episode.
-
-Status: product definition. No application or backend has been implemented. Obsidian is not part of the intended workflow. Hosting, storage, model providers, and other backend choices remain open.
+The reader should be able to explain the argument, identify what it depends on, and formulate a worthwhile next research question without listening to the episode.Status: a [local transcript-to-digest prototype](prototype/README.md) is implemented, with 12 passing tests and both reference transcripts successfully prepared. Live generation and editorial comparison still require an API credential. No hosted app or backend is implemented. Obsidian is not part of the intended workflow. Hosting, storage, model providers, and other backend choices remain open.
 
 ## Reference digest for review
 
@@ -16,7 +14,7 @@ The first reference version uses Everything in Capital Markets is Downstream of 
 
 The second draft tests the same structure on a technical and company-focused interview: [Bret Taylor on building useful AI agents](sierra-digest.md). Its [source transcript](sierra-transcript.md) and [review notes](sierra-review.md) preserve the evidence and distinguish speaker claims from generated research connections. The user approved this as a quality output, establishing a second editorial reference.
 
-The [generation workflow](generation-workflow.md) and [quality checklist](quality-review.md) turn these examples into reusable instructions. The automated pipeline remains to be implemented and validated.
+The [generation workflow](generation-workflow.md) and [quality checklist](quality-review.md) turn these examples into reusable instructions. The [prototype](prototype/README.md) implements these stages; see [validation status](prototype/VALIDATION.md) for completed checks and the remaining live evaluation.
 
 ## Core workflow
 
