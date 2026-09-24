@@ -120,19 +120,6 @@ Hiring provides a concrete example of communicating to select rather than merely
 
 **Scale dominance is forecast rather than demonstrated.** The move to recurring compute costs is the guest’s proposed mechanism; no detailed economics establish that every AI application must have low margins or that all returns accrue to the largest providers. This is an analytical limit of the discussion, not a counterargument raised and answered in the episode. [56:49](reference-transcript.md#t005649)
 
-## Companies and institutions in context
-
-| Entity or group | Why it matters to this episode |
-|---|---|
-| X and YouTube | Distribution platforms in the narrative-selection hypothesis; their reach and ranking mechanisms are characterized by the guest rather than audited. [07:42](reference-transcript.md#t000742), [14:49](reference-transcript.md#t001449) |
-| Apollo, Blackstone, and KKR | Examples in a discussion of institutional founding culture; no current company-level financial analysis is supplied. [45:00](reference-transcript.md#t004500) |
-| SpaceX and Waymo | Illustrations of scarce private allocations that intermediaries can monetize. The episode does not authenticate a particular offering. [01:09:15](reference-transcript.md#t010915) |
-| Oracle and Larry Ellison | Guest’s counterexample to the belief that transformative business outcomes require continuous visible work. [34:15](reference-transcript.md#t003415) |
-| Berkshire, Apple, and Tesla | References in the discussion of indexing advice and unconstrained individual investing; not recommendations or comparative return evidence. [01:02:02](reference-transcript.md#t010202) |
-| AI laboratories and software providers | Subjects of forecasts about computation, margins, capital absorption, and founders’ beliefs. No company-specific underwriting is provided. [56:49](reference-transcript.md#t005649), [01:21:10](reference-transcript.md#t012110) |
-
-Sponsor mentions are excluded from this research index. They remain identified in the full transcript.
-
 ## Research connections and follow-up questions
 
 *The following are generated interpretations and proposed investigations, not statements attributed to the guest.*

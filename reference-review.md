@@ -48,3 +48,5 @@ Revise this artifact after user feedback before treating it as an approved quali
 ## Feedback incorporated
 
 The standalone key-numbers section was not helpful. Removed it from the exemplar; its useful figures already remain in the thematic synthesis. Updated the product requirements to keep numbers in context and use numerical tables only when they support a meaningful comparison or calculation.
+
+The standalone companies-and-institutions section was also removed following user feedback. Relevant references remain in the thematic discussion. Updated the product requirements to integrate entity-specific findings in the synthesis rather than defaulting to a separate index.
