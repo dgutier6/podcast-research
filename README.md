@@ -6,7 +6,9 @@ Turn podcasts into substantive, source-linked research digests that replace list
 
 The detailed thematic synthesis is the main product. The executive brief is its compressed entry point. Develop the synthesis first, then derive the brief from it.
 
-The reader should be able to explain the argument, identify what it depends on, and formulate a worthwhile next research question without listening to the episode.Status: a [local transcript-to-digest prototype](prototype/README.md) is implemented, with 12 passing tests and both reference transcripts successfully prepared. Live generation and editorial comparison still require an API credential. No hosted app or backend is implemented. Obsidian is not part of the intended workflow. Hosting, storage, model providers, and other backend choices remain open.
+The reader should be able to explain the argument, identify what it depends on, and formulate a worthwhile next research question without listening to the episode.
+
+Status: a [local transcript-to-digest prototype](prototype/README.md) is implemented, with 14 passing tests and both reference transcripts prepared. The first Sierra-only live trial generated a draft and review, but revision hit the output limit. The draft is too long and has source-fidelity issues; see [trial findings and next steps](prototype/VALIDATION.md).  No hosted app or backend is implemented. Obsidian is not part of the intended workflow. Hosting, storage, model providers, and other backend choices remain open.
 
 ## Reference digest for review
 
