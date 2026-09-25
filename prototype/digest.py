@@ -94,6 +94,11 @@ class DigestError(Exception):
     pass
 
 
+class AwaitingResponse(DigestError):
+    """Offline input has not arrived; it is not a failed model attempt."""
+    pass
+
+
 class IncompleteResponse(DigestError):
     def __init__(self, message, raw, metadata):
         super().__init__(message)
@@ -250,7 +255,7 @@ class Responses:
     def complete(self, stage, system, prompt):
         path = self.folder / (stage + ".json")
         if not path.exists():
-            raise DigestError("Waiting for %s. The request was saved in requests/%s.json." % (path, stage))
+            raise AwaitingResponse("Waiting for %s. The request was saved in requests/%s.json." % (path, stage))
         return path.read_text(encoding="utf-8"), {"mode": "imported response; not live generation"}
 
 
@@ -507,6 +512,10 @@ def run(folder, provider, unattended=False):
                            "attempts": attempts + [{"stage": attempt_name, "status": "accepted"}]}
                 save_json(outcome_path, outcome)
                 return outcome
+            except AwaitingResponse:
+                # Offline files can arrive later; missing input consumes no retry.
+                outcome_path.unlink(missing_ok=True)
+                raise
             except DigestError as error:
                 attempts.append({"stage": attempt_name, "status": "rejected", "error": str(error)})
                 raw_path = stage_dir / (attempt_name + ".raw.txt")

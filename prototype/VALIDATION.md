@@ -86,7 +86,7 @@ The generated draft remains unchanged. Source metadata, original captions, froze
 
 ## Review recovery — version 0.4
 
-Thirty mechanical tests pass. New regressions cover recovery from malformed JSON, correction of a quote attached to the wrong source passage, failed-attempt isolation, rejected findings never driving revisions, invalid coverage locations, final-review failure preventing approval, resumed exhausted budgets, and interrupted-call reservation.
+Thirty-one mechanical tests pass. New regressions cover recovery from malformed JSON, correction of a quote attached to the wrong source passage, failed-attempt isolation, rejected findings never driving revisions, invalid coverage locations, final-review failure preventing approval, resumed exhausted budgets, and interrupted-call reservation.
 
 The script now retries a failed review once with the original evidence and validation feedback. Other reviews continue if both attempts fail. Unchecked sections and failed episode-wide coverage remain visible, and the final status is `review_incomplete`; they cannot be treated as passing. Raw rejected responses and attempt histories are preserved. Generation and writing prompts were not changed.
 
