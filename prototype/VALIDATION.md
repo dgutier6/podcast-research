@@ -71,3 +71,15 @@ The run generated a complete first draft, then **stopped at its first source aud
 Post-run assistant source checks found continuing errors in the memory claim and attribution, healthcare versus auto-insurance examples, and the added independence assumption in the reliability illustration. The brief incorrectly groups customer service with coding as having co-located context by design, even though the source discusses fragmented customer-service systems. Retailer volume/cost detail and the lean-team competitive counterargument remain missing. The pricing ratios and post-firing OpenAI board chronology were preserved. These are focused source checks of the unreviewed draft, not an evaluation of a completed automatic review/revision cycle.
 
 **Result: failed unattended trial.** Removing old maps alone did not eliminate known distortions. Next, make structured review responses reliable (with validation and bounded automatic recovery), then test whether the review actually detects and fixes errors without editorial assistance. Preserve this failed run for comparison. No post-run corrections were applied to its output.
+
+## New-episode test: Foundry Robotics × Hanabi Capital
+
+The user supplied https://www.youtube.com/watch?v=TiEDulsFbd8. The same version 0.3 script used for the clean Sierra run processed this episode with no code or prompt changes, inherited checkpoints, or editorial corrections. Original English YouTube auto-captions were retrieved, retained, and grouped into 65 timestamped passages without wording edits or inferred speaker labels. The episode is approximately 33 minutes; normalized source length is 5,769 words including timestamp markers.
+
+The complete untouched draft contains 4,076 prose words: synthesis 2,665 across 12 themes; brief 504; questions 286; follow-ups 621. The first audit then failed exact-source validation: it cited p0005 for “very quickly it became clear that,” which appears in p0006. No automatic revision or final review completed. Status remains `incomplete`.
+
+This failure is different from Sierra’s malformed JSON: the response parsed, but its evidence reference was wrong. The strict validator caught it; the workflow did not recover automatically.
+
+Input quality also matters. The uploader description identifies Adarsh Kulkarni and Mike Volpi, but the captions garble the guest name and the digest repeats that garbling. A dollar comparison is ambiguous in the captions; the draft adds a per-unit/contract-structure interpretation not explicit in that source. Audio verification was not performed, and no guessed correction was applied. This was a limited post-run inspection, not exhaustive quality evaluation.
+
+The generated draft remains unchanged. Source metadata, original captions, frozen script, requests, raw responses, run status, and output hashes are preserved locally under `prototype/runs/foundry-hanabi-TiEDulsFbd8-unattended/`. Code remains unchanged with 23 previously passing mechanical tests; no claim of editorial reliability follows from those tests.
