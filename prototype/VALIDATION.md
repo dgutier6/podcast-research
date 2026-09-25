@@ -1,6 +1,6 @@
 # Prototype validation — 2026-09-24
 
-Nineteen automated tests pass, covering ingestion, preservation, citation structure, safe rendering, resumption, changed-source rejection, API truncation, readable recovery after failed revision, unresolved issues, selective section revision, and invalid review locations.
+Twenty-three automated tests pass, covering ingestion, preservation, citation structure, safe rendering, resumption, changed-source rejection, API truncation, readable recovery after failed revision, unresolved issues, selective section revision, and invalid review locations.
 
 Both reference transcripts were prepared locally: capital markets has 93 passages and Sierra has 218. Only Sierra was sent to Anthropic for this live trial, as explicitly authorized by the user.
 
@@ -53,3 +53,21 @@ The reader copy makes those remaining focused corrections; states the unnamed re
 Recovery: the first review returned a valid fenced JSON object preceded by prose. The parser initially rejected it. It now accepts one unambiguous fenced object and the saved response was recovered without a second API call. Original review usage metadata was unavailable after that parse failure; usage totals would therefore be incomplete. Future completed responses save metadata before parsing.
 
 Next quality experiment: build a fresh synthesis directly from source instead of anchoring on fallible old maps, then verify a compact claim/evidence ledger. Do not process another episode as part of this Sierra-only authorization.
+
+## Clean unattended Sierra trial — version 0.3
+
+The source-only test used the identical original transcript and a frozen script snapshot. No maps, reference digests, previous output checkpoints, or editor corrections were supplied. The `--unattended` option rejects editorial supplements. Twenty-three automated tests pass; they test workflow mechanics, not editorial quality.
+
+The run generated a complete first draft, then **stopped at its first source audit**. The model returned an unquoted `listen` key in otherwise JSON-like output. The script rejected the malformed response. There was no completed audit, automatic revision, or final review. It remains `incomplete`; the generated draft is preserved unchanged and labeled unreviewed.
+
+| Section | Actual words | Target |
+| --- | ---: | ---: |
+| Synthesis | 4,227 | 3,000–3,800 |
+| Brief | 476 | 250–350 |
+| Questions | 289 | At most 250 |
+| Follow-ups | 808 | At most 650 |
+| Total | 5,800 | — |
+
+Post-run assistant source checks found continuing errors in the memory claim and attribution, healthcare versus auto-insurance examples, and the added independence assumption in the reliability illustration. The brief incorrectly groups customer service with coding as having co-located context by design, even though the source discusses fragmented customer-service systems. Retailer volume/cost detail and the lean-team competitive counterargument remain missing. The pricing ratios and post-firing OpenAI board chronology were preserved. These are focused source checks of the unreviewed draft, not an evaluation of a completed automatic review/revision cycle.
+
+**Result: failed unattended trial.** Removing old maps alone did not eliminate known distortions. Next, make structured review responses reliable (with validation and bounded automatic recovery), then test whether the review actually detects and fixes errors without editorial assistance. Preserve this failed run for comparison. No post-run corrections were applied to its output.
