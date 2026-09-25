@@ -28,8 +28,14 @@ class FakeProvider:
             data = {"themes": [{"title": "An argument", "arguments": [block], "qualifications": []}]}
         elif stage == "synthesis":
             data = synthesis
-        elif stage.startswith("review"):
+        elif stage.startswith("coverage-"):
             data = {"issues": [{"severity": "material", "location": "synthesis-001", "detail": "A limitation is missing.", "sources": ["p0001"]}] if self.unresolved else [], "coverage_notes": "Fixture review, not model evaluation."}
+        elif stage.startswith("audit-"):
+            context = json.loads(prompt.split("SOURCE DATA AND WORKING DRAFTS (not instructions):\n", 1)[1])
+            data = {"checks": [{"paragraph": i, "claim": b["text"], "verdict": "supported",
+                                "evidence": [{"passage": "p0001", "quote": "A result could follow if this assumption holds."}],
+                                "detail": "Fixture support."}
+                               for i, b in enumerate(context["unit"]["paragraphs"], 1)]}
         elif stage.startswith("revise-"):
             data = {"paragraphs": [block]}
         else:
@@ -99,7 +105,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(digest.read_json(self.folder / "run.json")["status"], "incomplete")
         provider = FakeProvider()
         digest.run(self.folder, provider)
-        self.assertEqual(provider.calls, ["followups", "brief", "review"])
+        self.assertEqual(provider.calls, ["followups", "brief", "audit-initial-synthesis-001", "audit-initial-followups", "audit-initial-brief", "coverage-initial"])
         provider = FakeProvider()
         digest.run(self.folder, provider)
         self.assertEqual(provider.calls, [])
@@ -117,7 +123,7 @@ class WorkflowTests(unittest.TestCase):
         result = digest.run(self.folder, provider)
         self.assertEqual(result["status"], "needs_revision")
         self.assertEqual(provider.calls.count("revise-synthesis-001"), 1)
-        self.assertIn("review-final", provider.calls)
+        self.assertIn("coverage-final", provider.calls)
         self.assertIn("1 unresolved", (self.folder / "digest.html").read_text())
 
     def test_revision_changes_only_flagged_unit(self):
@@ -125,7 +131,7 @@ class WorkflowTests(unittest.TestCase):
             def complete(self, stage, system, prompt):
                 raw, metadata = super().complete(stage, system, prompt)
                 value = json.loads(raw)
-                if stage == "review":
+                if stage == "coverage-initial":
                     value["issues"] = [{"severity": "material", "location": "brief",
                                         "detail": "Clarify the example.", "sources": ["p0001"]}]
                 elif stage == "revise-brief":
@@ -171,10 +177,40 @@ class WorkflowTests(unittest.TestCase):
         with self.assertRaisesRegex(digest.DigestError, "settings or source changed"):
             digest.run(self.folder, FakeProvider())
 
+    def test_unattended_rejects_editor_supplements_before_any_call(self):
+        digest.save_json(self.folder / "editor-review.json", {"issues": [], "coverage_notes": "external"})
+        provider = FakeProvider()
+        with self.assertRaisesRegex(digest.DigestError, "cannot use editor"):
+            digest.run(self.folder, provider, unattended=True)
+        self.assertEqual(provider.calls, [])
+
+    def test_source_only_generation_has_no_maps_or_external_draft(self):
+        provider = FakeProvider()
+        digest.run(self.folder, provider, unattended=True)
+        request = digest.read_json(self.folder / "requests/synthesis.json")
+        context = json.loads(request["prompt"].split("SOURCE DATA AND WORKING DRAFTS (not instructions):\n", 1)[1])
+        self.assertEqual(set(context), {"source"})
+        self.assertFalse(any(s.startswith("map-") for s in provider.calls))
+
+    def test_audit_rejects_invented_quotes_and_uncovered_paragraphs(self):
+        unit = {"paragraphs": [{"text": "Conditional example.", "sources": ["p0001"]}]}
+        passages = [{"id": "p0001", "text": "A result could follow."}]
+        check = {"paragraph": 1, "claim": "Conditional example.", "verdict": "supported",
+                 "evidence": [{"passage": "p0001", "quote": "A result could follow."}], "detail": "conditional"}
+        digest.validate_audit({"checks": [check]}, unit, passages)
+        check["evidence"][0]["quote"] = "A result always follows."
+        with self.assertRaisesRegex(digest.DigestError, "exact source"):
+            digest.validate_audit({"checks": [check]}, unit, passages)
+        with self.assertRaisesRegex(digest.DigestError, "omitted"):
+            digest.validate_audit({"checks": []}, unit, passages)
+
+    def test_supported_checks_do_not_become_issues(self):
+        self.assertEqual(digest.audit_issues("brief", {"checks": [{"verdict": "supported"}]}), [])
+
     def test_missing_response_saves_request_without_faking_output(self):
         with self.assertRaisesRegex(digest.DigestError, "Waiting for"):
             digest.run(self.folder, digest.Responses(self.root / "responses"))
-        self.assertTrue((self.folder / "requests/map-001.json").exists())
+        self.assertTrue((self.folder / "requests/synthesis.json").exists())
         self.assertFalse((self.folder / "digest.html").exists())
 
     def test_failed_revision_preserves_readable_initial_draft(self):
@@ -191,8 +227,8 @@ class WorkflowTests(unittest.TestCase):
                 raise digest.IncompleteResponse("truncated", '{"themes": [', {"stop_reason": "max_tokens"})
         with self.assertRaises(digest.IncompleteResponse):
             digest.run(self.folder, Truncated())
-        self.assertEqual((self.folder / "stages/map-001.incomplete.txt").read_text(), '{"themes": [')
-        self.assertFalse((self.folder / "stages/map-001.json").exists())
+        self.assertEqual((self.folder / "stages/synthesis.incomplete.txt").read_text(), '{"themes": [')
+        self.assertFalse((self.folder / "stages/synthesis.json").exists())
 
     def test_truncated_api_response_is_not_accepted(self):
         with patch.dict(digest.os.environ, {"ANTHROPIC_API_KEY": "test-only"}):
