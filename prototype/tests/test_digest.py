@@ -207,6 +207,105 @@ class WorkflowTests(unittest.TestCase):
     def test_supported_checks_do_not_become_issues(self):
         self.assertEqual(digest.audit_issues("brief", {"checks": [{"verdict": "supported"}]}), [])
 
+    def test_malformed_review_recovers_once(self):
+        class Malformed(FakeProvider):
+            def complete(self, stage, system, prompt):
+                raw, meta = super().complete(stage, system, prompt)
+                if stage == "audit-initial-synthesis-001":
+                    return '{"checks": [], listen: []}', meta
+                return raw, meta
+        provider = Malformed()
+        result = digest.run(self.folder, provider)
+        self.assertEqual(result["status"], "ready_for_reader_review")
+        self.assertEqual(provider.calls.count("audit-initial-synthesis-001-repair"), 1)
+        self.assertTrue((self.folder / "stages/audit-initial-synthesis-001.raw.txt").exists())
+        repair = digest.read_json(self.folder / "requests/audit-initial-synthesis-001-repair.json")
+        self.assertIn("not valid JSON", repair["prompt"])
+        resumed = Malformed()
+        digest.run(self.folder, resumed)
+        self.assertEqual(resumed.calls, [])
+
+    def test_wrong_passage_repaired_without_relaxing_quote_validation(self):
+        class WrongPassage(FakeProvider):
+            def complete(self, stage, system, prompt):
+                raw, meta = super().complete(stage, system, prompt)
+                if stage == "audit-initial-synthesis-001":
+                    value = json.loads(raw)
+                    value["checks"][0]["evidence"][0]["passage"] = "p0002"
+                    raw = json.dumps(value)
+                return raw, meta
+        provider = WrongPassage()
+        self.assertEqual(digest.run(self.folder, provider)["status"], "ready_for_reader_review")
+        outcome = digest.read_json(self.folder / "stages/audit-initial-synthesis-001.review-outcome.json")
+        self.assertEqual(outcome["result"]["checks"][0]["evidence"][0]["passage"], "p0001")
+        self.assertIn("exact source excerpt", outcome["attempts"][0]["error"])
+
+    def test_exhausted_review_continues_without_revising_or_approving(self):
+        class AlwaysInvalid(FakeProvider):
+            def complete(self, stage, system, prompt):
+                raw, meta = super().complete(stage, system, prompt)
+                if stage.startswith("audit-initial-synthesis-001"):
+                    value = json.loads(raw)
+                    value["checks"][0].update(verdict="contradicted", detail="Delete this entire section.")
+                    value["checks"][0]["evidence"][0]["quote"] = "Invented evidence"
+                    return json.dumps(value), meta
+                return raw, meta
+        provider = AlwaysInvalid()
+        result = digest.run(self.folder, provider)
+        self.assertEqual(result["status"], "review_incomplete")
+        self.assertEqual(result["failed_checks"], ["synthesis-001"])
+        self.assertIn("coverage-initial", provider.calls)
+        self.assertIn("audit-initial-brief", provider.calls)
+        self.assertFalse(any(c.startswith("revise-") for c in provider.calls))
+        self.assertIn("REVIEW INCOMPLETE", (self.folder / "digest.html").read_text())
+        self.assertIn("Unchecked: synthesis-001", (self.folder / "review.html").read_text())
+        self.assertEqual(digest.read_json(self.folder / "digest.json"), digest.read_json(self.folder / "initial-draft/digest.json"))
+        resumed = AlwaysInvalid()
+        digest.run(self.folder, resumed)
+        self.assertEqual(resumed.calls, [])
+
+    def test_coverage_failure_is_visible_and_bounded(self):
+        class InvalidCoverage(FakeProvider):
+            def complete(self, stage, system, prompt):
+                raw, meta = super().complete(stage, system, prompt)
+                if stage.startswith("coverage-"):
+                    return json.dumps({"issues": [{"severity": "material", "location": "invented", "detail": "Missing", "sources": []}], "coverage_notes": "x"}), meta
+                return raw, meta
+        provider = InvalidCoverage()
+        result = digest.run(self.folder, provider)
+        self.assertEqual(result["status"], "review_incomplete")
+        self.assertEqual(result["failed_checks"], ["episode-wide coverage"])
+        self.assertEqual(len([c for c in provider.calls if c.startswith("coverage-")]), 2)
+
+    def test_final_audit_failure_cannot_be_marked_ready(self):
+        class FinalFailure(FakeProvider):
+            def complete(self, stage, system, prompt):
+                raw, meta = super().complete(stage, system, prompt)
+                if stage == "coverage-initial":
+                    return json.dumps({"issues": [{"severity": "minor", "location": "brief", "detail": "Clarify.", "sources": ["p0001"]}], "coverage_notes": "x"}), meta
+                if stage.startswith("audit-final-brief"):
+                    return 'invalid JSON', meta
+                return raw, meta
+        self.assertEqual(digest.run(self.folder, FinalFailure())["status"], "review_incomplete")
+
+    def test_malformed_nested_audit_is_validation_error(self):
+        with self.assertRaises(digest.DigestError):
+            digest.validate_audit({"checks": ["invalid"]}, {"paragraphs": []}, [])
+
+    def test_interrupted_attempt_is_not_silently_reissued(self):
+        class Interrupted(FakeProvider):
+            def complete(self, stage, system, prompt):
+                if stage == "audit-initial-synthesis-001":
+                    raise KeyboardInterrupt()
+                return super().complete(stage, system, prompt)
+        with self.assertRaises(KeyboardInterrupt):
+            digest.run(self.folder, Interrupted())
+        provider = FakeProvider()
+        result = digest.run(self.folder, provider)
+        self.assertEqual(result["status"], "review_incomplete")
+        self.assertNotIn("audit-initial-synthesis-001", provider.calls)
+        self.assertIn("audit-initial-brief", provider.calls)
+
     def test_missing_response_saves_request_without_faking_output(self):
         with self.assertRaisesRegex(digest.DigestError, "Waiting for"):
             digest.run(self.folder, digest.Responses(self.root / "responses"))
