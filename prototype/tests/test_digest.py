@@ -306,6 +306,17 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotIn("audit-initial-synthesis-001", provider.calls)
         self.assertIn("audit-initial-brief", provider.calls)
 
+    def test_missing_offline_audit_pauses_without_consuming_retry(self):
+        class Missing(FakeProvider):
+            def complete(self, stage, system, prompt):
+                if stage.startswith("audit-"):
+                    raise digest.AwaitingResponse("Waiting for offline response")
+                return super().complete(stage, system, prompt)
+        with self.assertRaises(digest.AwaitingResponse):
+            digest.run(self.folder, Missing())
+        self.assertFalse((self.folder / "stages/audit-initial-synthesis-001.review-outcome.json").exists())
+        self.assertEqual(digest.run(self.folder, FakeProvider())["status"], "ready_for_reader_review")
+
     def test_missing_response_saves_request_without_faking_output(self):
         with self.assertRaisesRegex(digest.DigestError, "Waiting for"):
             digest.run(self.folder, digest.Responses(self.root / "responses"))
