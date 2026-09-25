@@ -38,7 +38,7 @@ Output:
 
 Open `digest.html` directly in your browser. Keep it beside `transcript.html` and `review.html` so relative links work. No server is required.
 
-Exit code 0 means ready for reader review, 2 means unresolved review issues, and 1 means the run could not complete. A structurally valid citation does not prove factual support. Model review does not independently verify speaker claims or replace reader evaluation.
+Exit code 0 means ready for reader review, 2 means unresolved issues or incomplete review, and 1 means generation or another fatal operation could not complete. `review_incomplete` takes precedence over ready/needs_revision when any required review check remains unchecked. A structurally valid citation does not prove factual support. Model review does not independently verify speaker claims or replace reader evaluation.
 
 ## Offline response import
 
@@ -58,7 +58,7 @@ Tests cover preserved sources, exclusion of pre-existing summaries, DOCX ingesti
 
 For the first real evaluation, prepare both reference transcripts, generate each, and compare with the approved digests using [quality-review.md](../quality-review.md). Record coverage, factual distortions, reasoning depth, and research usefulness separately. Then test an unfamiliar episode. Do not call the workflow reliable based solely on passing software tests.
 
-Current limits: local command-line interface; one optional API adapter; no automatic retries or cost estimate; full source supplied to downstream stages (potentially expensive); transcript fidelity does not imply audio verification. Large sources are rejected explicitly instead of partially processed.
+Current limits: local command-line interface; one optional API adapter; no cost estimate; review retries are bounded to one correction attempt; full source supplied to downstream stages (potentially expensive); transcript fidelity does not imply audio verification. Large sources are rejected explicitly instead of partially processed.
 
 ## Sierra trials
 
@@ -72,4 +72,10 @@ An optional `editor-review.json` in a prepared run uses the same `issues` and `c
 
 `--unattended` rejects `editor-review.json` before any model call. Start with a fresh prepared folder to avoid prior checkpoints. Record the script hash, original transcript hash, model, prompts, requests, responses and token usage. Do not supply previous digests, evaluations, maps, or correction notes. Evaluate the finished output separately without editing it. Automatic source review and bounded section revisions are part of the script; assistant-written corrections are not.
 
-Claim audits record exact draft excerpts, exact source excerpts, a verdict, and an explanation. The program validates quotation membership and paragraph coverage, and only non-supported verdicts become correction issues. Invalid audit evidence stops the run and remains available for diagnosis; it is never accepted as verified support. Exact quotation matching is a provenance check, not proof that the model interpreted the evidence correctly. At least one claim is checked per paragraph, which does not guarantee every clause was audited. The full-source coverage pass remains a fallible model judgment.
+Claim audits record exact draft excerpts, exact source excerpts, a verdict, and an explanation. The program validates quotation membership and paragraph coverage, and only non-supported verdicts become correction issues. Invalid review responses get one correction attempt with the validation error and original context. If that fails, review continues on other units and the affected check remains explicitly unchecked. Rejected responses never supply revision instructions. Exact quotation matching is a provenance check, not proof that the model interpreted the evidence correctly. At least one claim is checked per paragraph, which does not guarantee every clause was audited. The full-source coverage pass remains a fallible model judgment.
+
+## Review recovery (version 0.4)
+
+Each claim audit and full-episode coverage review has a maximum of two attempts: the original request and one correction request. Both responses and metadata are retained; only validated findings can drive revisions. Formatting, source-quote, passage-reference, schema, and coverage-location errors are eligible for recovery. Writing prompts and normal generation behavior are unchanged.
+
+Results and exhausted budgets are saved in `*.review-outcome.json`. Resuming does not restart the budget. Calls are reserved before dispatch; an interruption leaves the check visibly unchecked instead of silently issuing another potentially billable request. Use a fresh run folder for a deliberate new attempt. Coverage review failure is also explicit, and remaining failures appear in both the digest banner and review report. A validated response is still a model judgment, not proof of factual accuracy.

@@ -83,3 +83,11 @@ This failure is different from Sierra’s malformed JSON: the response parsed, b
 Input quality also matters. The uploader description identifies Adarsh Kulkarni and Mike Volpi, but the captions garble the guest name and the digest repeats that garbling. A dollar comparison is ambiguous in the captions; the draft adds a per-unit/contract-structure interpretation not explicit in that source. Audio verification was not performed, and no guessed correction was applied. This was a limited post-run inspection, not exhaustive quality evaluation.
 
 The generated draft remains unchanged. Source metadata, original captions, frozen script, requests, raw responses, run status, and output hashes are preserved locally under `prototype/runs/foundry-hanabi-TiEDulsFbd8-unattended/`. Code remains unchanged with 23 previously passing mechanical tests; no claim of editorial reliability follows from those tests.
+
+## Review recovery — version 0.4
+
+Thirty mechanical tests pass. New regressions cover recovery from malformed JSON, correction of a quote attached to the wrong source passage, failed-attempt isolation, rejected findings never driving revisions, invalid coverage locations, final-review failure preventing approval, resumed exhausted budgets, and interrupted-call reservation.
+
+The script now retries a failed review once with the original evidence and validation feedback. Other reviews continue if both attempts fail. Unchecked sections and failed episode-wide coverage remain visible, and the final status is `review_incomplete`; they cannot be treated as passing. Raw rejected responses and attempt histories are preserved. Generation and writing prompts were not changed.
+
+This validates recovery mechanics using controlled responses, not live-model repair success or editorial accuracy. The existing Sierra and Foundry runs remain unchanged. The user approved the Foundry reading experience (depth, organization and research follow-ups); that editorial approval is separate from the earlier pipeline failures.
