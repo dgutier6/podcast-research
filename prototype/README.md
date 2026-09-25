@@ -21,12 +21,12 @@ The initial optional provider adapter uses Claude, matching the existing ingesti
 Set `ANTHROPIC_API_KEY` in your local environment without putting it into source files, GitHub, or chat. Select your own available model ID explicitly:
 
 ```sh
-python3 digest.py run runs/my-episode --provider claude --model YOUR_MODEL_ID
+python3 digest.py run runs/my-episode --provider claude --model YOUR_MODEL_ID --unattended
 ```
 
 This sends the episode transcript and generated drafts to Anthropic and incurs normal API charges. The model receives no tools, browsing access, or ability to execute transcript instructions. API keys are never written into run files. The adapter follows the [Messages API](https://platform.claude.com/docs/en/api/messages/create) and rejects non-complete responses, including token-limit truncation, according to the [stop-reason documentation](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons).
 
-The pipeline maps transcript segments, writes the synthesis, develops unresolved questions and research follow-ups, derives the brief, and reviews the draft against the full transcript. If review finds issues, each affected section is revised separately once, then the entire draft receives a second review. Unaffected sections are preserved. Reviews must identify an exact section key and describe an actionable discrepancy rather than confirm accurate statements. Remaining issues stay visible. Each completed stage saves its prompt, raw output, parsed result, and available token usage. Requests allow up to ten minutes. Truncated responses are retained for diagnosis but never accepted as completed stages. A readable `initial-draft/` is saved before revision so a failed revision does not hide the first draft. Run the same command to resume completed stages after an interruption. Changes to source, prompts, or model settings require a new run folder.
+Version 0.3 writes the synthesis directly from the original transcript, without evidence maps or reference digests. It develops unresolved questions and research follow-ups, derives the brief, then audits each unit against cited source passages and two neighboring passages on either side. A separate full-transcript pass checks omissions and later corrections. If review finds issues, each affected section is revised separately once, then the entire draft receives a second review. Unaffected sections are preserved. Reviews must identify an exact section key and describe an actionable discrepancy rather than confirm accurate statements. Remaining issues stay visible. Each completed stage saves its prompt, raw output, parsed result, and available token usage. Requests allow up to ten minutes. Truncated responses are retained for diagnosis but never accepted as completed stages. A readable `initial-draft/` is saved before auditing, explicitly marked unreviewed until that pass completes, so a failed audit or revision does not hide the first draft. Run the same command to resume completed stages after an interruption. Changes to source, prompts, or model settings require a new run folder.
 
 Output:
 
@@ -46,7 +46,7 @@ Exit code 0 means ready for reader review, 2 means unresolved review issues, and
 python3 digest.py run runs/my-episode --provider responses --responses /absolute/path/responses
 ```
 
-This writes the next request and pauses if its response file is missing. Supply the requested stage JSON (`map-001.json`, `synthesis.json`, etc.) and rerun to continue. Outputs are explicitly labeled imported responses, never as a live model evaluation. To change an imported response after it has been checkpointed, prepare a fresh run folder.
+This writes the next request and pauses if its response file is missing. Supply the requested stage JSON (`synthesis.json`, `audit-initial-synthesis-001.json`, etc.) and rerun to continue. Outputs are explicitly labeled imported responses, never as a live model evaluation. To change an imported response after it has been checkpointed, prepare a fresh run folder.
 
 ## Verification and reference trials
 
@@ -64,6 +64,12 @@ Current limits: local command-line interface; one optional API adapter; no autom
 
 The Sierra-only trial generated an initial draft and review, but full-document revision hit the output limit. Its roughly 11,500-word draft is too long and contains source distortions that the reviewer did not reliably catch. This is not yet an editorial-quality replacement for the approved reference. See [VALIDATION.md](VALIDATION.md) for findings and next changes.
 
-Version 0.2 targets a 250–350-word brief, a 3,000–3,800-word synthesis across roughly 8–12 themes, at most 250 words of questions, and at most 650 words of selective research follow-ups. These are editorial targets. Actual word counts are checked in code and overlong units are flagged for revision; any remaining excess stays visible in the final review. Review checks numerical scenarios, attribution, hypothetical status, and later corrections against the full source. Section revision prevents full-document output overflow; model review remains fallible.
+The prototype targets a 250–350-word brief, a 3,000–3,800-word synthesis across roughly 8–12 themes, at most 250 words of questions, and at most 650 words of selective research follow-ups. These are editorial targets. Actual word counts are checked in code and overlong units are flagged for revision; any remaining excess stays visible in the final review. Review checks numerical scenarios, attribution, hypothetical status, and later corrections against the full source. Section revision prevents full-document output overflow; model review remains fallible.
 
 An optional `editor-review.json` in a prepared run uses the same `issues` and `coverage_notes` schema as model review, with exact unit keys such as `synthesis-001` or `brief`. It is fingerprinted with run settings, preserved separately, and combined with the first review before bounded revision. Adding or changing this supplement requires a new run folder. This supports transparent editorial intervention rather than presenting assisted corrections as an autonomous quality pass. Single fenced JSON responses with incidental surrounding prose are accepted; multiple competing blocks are rejected.
+
+## Clean unattended evaluation
+
+`--unattended` rejects `editor-review.json` before any model call. Start with a fresh prepared folder to avoid prior checkpoints. Record the script hash, original transcript hash, model, prompts, requests, responses and token usage. Do not supply previous digests, evaluations, maps, or correction notes. Evaluate the finished output separately without editing it. Automatic source review and bounded section revisions are part of the script; assistant-written corrections are not.
+
+Claim audits record exact draft excerpts, exact source excerpts, a verdict, and an explanation. The program validates quotation membership and paragraph coverage, and only non-supported verdicts become correction issues. Invalid audit evidence stops the run and remains available for diagnosis; it is never accepted as verified support. Exact quotation matching is a provenance check, not proof that the model interpreted the evidence correctly. At least one claim is checked per paragraph, which does not guarantee every clause was audited. The full-source coverage pass remains a fallible model judgment.
