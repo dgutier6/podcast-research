@@ -8,7 +8,7 @@ The detailed thematic synthesis is the main product. The executive brief is its 
 
 The reader should be able to explain the argument, identify what it depends on, and formulate a worthwhile next research question without listening to the episode.
 
-Status: a [local transcript-to-digest prototype](prototype/README.md) is implemented with 23 passing tests. The latest clean Sierra-only trial used the original transcript without prior maps or editorial corrections. It generated a 5,800-word first draft but stopped at the first audit because the model returned malformed JSON. Focused source checks also found remaining factual distortions. See [trial findings and remaining limits](prototype/VALIDATION.md). No hosted application or backend has been implemented. Obsidian is not part of the intended workflow. Hosting, storage, model providers, and other backend choices remain open.
+Status: a [local transcript-to-digest prototype](prototype/README.md) is implemented with 31 passing mechanical tests. The Foundry draft’s reading experience was approved by the user. Review now has one bounded correction attempt, continues past failed checks, and labels incomplete review explicitly. These recovery changes have been tested with controlled responses; live-model recovery and factual accuracy remain to be evaluated. See [trial findings and remaining limits](prototype/VALIDATION.md). No hosted application or backend has been implemented. Obsidian is not part of the intended workflow.
 
 ## Editorial references and generation workflow
 
