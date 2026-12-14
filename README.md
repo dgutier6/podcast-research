@@ -8,7 +8,7 @@ The detailed thematic synthesis is the main product. The executive brief is its 
 
 The reader should be able to explain the argument, identify what it depends on, and formulate a worthwhile next research question without listening to the episode.
 
-Status: a [local transcript-to-digest prototype](prototype/README.md) is implemented with 31 passing mechanical tests. The Foundry draft’s reading experience was approved by the user. Review now has one bounded correction attempt, continues past failed checks, and labels incomplete review explicitly. These recovery changes have been tested with controlled responses; live-model recovery and factual accuracy remain to be evaluated. See [trial findings and remaining limits](prototype/VALIDATION.md). No hosted application or backend has been implemented. Obsidian is not part of the intended workflow.
+Status: a [local transcript-to-digest prototype](prototype/README.md) is implemented with 51 passing mechanical tests. The Foundry draft’s reading experience was approved by the user. Review now has one bounded correction attempt, continues past failed checks, and labels incomplete review explicitly. These recovery changes have been tested with controlled responses; live-model recovery and factual accuracy remain to be evaluated. See [trial findings and remaining limits](prototype/VALIDATION.md). No hosted application or backend has been implemented. Obsidian is not part of the intended workflow.
 
 ## Editorial references and generation workflow
 

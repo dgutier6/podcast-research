@@ -91,3 +91,18 @@ Thirty-one mechanical tests pass. New regressions cover recovery from malformed 
 The script now retries a failed review once with the original evidence and validation feedback. Other reviews continue if both attempts fail. Unchecked sections and failed episode-wide coverage remain visible, and the final status is `review_incomplete`; they cannot be treated as passing. Raw rejected responses and attempt histories are preserved. Generation and writing prompts were not changed.
 
 This validates recovery mechanics using controlled responses, not live-model repair success or editorial accuracy. The existing Sierra and Foundry runs remain unchanged. The user approved the Foundry reading experience (depth, organization and research follow-ups); that editorial approval is separate from the earlier pipeline failures.
+
+## Deterministic source checks — version 0.5, 2026-12-14
+
+Fifty-one automated tests pass (31 prior, 20 new). No live model was called; the changes were tested with fixtures and with the two approved reference digests.
+
+**False alarms on approved digests.** Run on the capital-markets and Sierra reference digests against their own transcripts, using each paragraph's cited passages, the checks examined 41 distinct per-paragraph figures and 4 quotations (18 and 3 in capital markets; 23 and 1 in Sierra) and raised no flags. The first run flagged one figure: a speaker said "500 grand" and the digest correctly wrote $500,000. The parser was extended to treat "grand" as a thousand. **That fix was made after seeing the flag on these same digests, so zero flags is not an out-of-sample result.** The sample is small because the approved digests keep few figures; a regression test keeps this measurement repeatable. It is not evidence about digests generated with different habits.
+
+**Sensitivity on seeded errors.** One figure in each digest paragraph that contains one was changed to a different figure (fixed random seed), and a fabricated quotation was appended to every paragraph. The checks caught 18 of 22 changed figures and 112 of 112 fabricated quotations. The four missed changes replaced a figure with one that already appears in the cited passages or their neighbours (for example 10, 15, 17), which presence checking cannot detect by design. This is a mechanical test of the checker alone, not a measure of how many real generation errors it would find.
+
+**Not yet evaluated.**
+- Behavior with a live model. The new audit-coverage rule makes audit responses longer and may raise the rate of repair attempts or `review_incomplete` results; this needs a live Sierra run to measure.
+- Whether the flagged derived figures (arithmetic on source numbers) are common enough to cause needless revisions.
+- Detection of wrong-speaker attribution, changed causal claims and dropped qualifications, which remain model-review responsibilities.
+- A seeded-error evaluation of the model reviewer itself (recall on planted distortions), which would need a `review`-only command and live calls.
+
