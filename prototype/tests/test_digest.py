@@ -22,7 +22,7 @@ class FakeProvider:
         self.calls.append(stage)
         if stage == self.fail:
             raise digest.DigestError("Simulated interruption")
-        block = {"text": "The guest offers a conditional example, not a measured result. <script>alert(1)</script>", "sources": ["p0001"]}
+        block = {"text": "The guest offers a conditional example, not a measured result. <script>alert('x')</script>", "sources": ["p0001"]}
         synthesis = {"sections": [{"title": "A conditional argument", "paragraphs": [block]}]}
         if stage.startswith("map-"):
             data = {"themes": [{"title": "An argument", "arguments": [block], "qualifications": []}]}
@@ -350,6 +350,84 @@ class WorkflowTests(unittest.TestCase):
         with patch.object(digest.urllib.request, "urlopen", return_value=Response()):
             with self.assertRaisesRegex(digest.DigestError, "Incomplete Claude response"):
                 provider.complete("synthesis", "system", "prompt")
+
+    def figure_provider(self, text, short_claim=False, invalid_audit=False):
+        marker = "SOURCE DATA AND WORKING DRAFTS (not instructions):\n"
+
+        class FigureProvider(FakeProvider):
+            def complete(provider, stage, system, prompt):
+                if stage == "synthesis":
+                    provider.calls.append(stage)
+                    block = {"text": text, "sources": ["p0001"]}
+                    return json.dumps({"sections": [{"title": "Revenue", "paragraphs": [block]}]}), {}
+                raw, meta = FakeProvider.complete(provider, stage, system, prompt)
+                if stage.startswith("audit-"):
+                    context = json.loads(prompt.split(marker, 1)[1])
+                    first = context["passages"][0]
+                    data = json.loads(raw)
+                    for check in data["checks"]:
+                        check["evidence"] = [{"passage": first["id"], "quote": first["text"]}]
+                        if short_claim and stage == "audit-initial-synthesis-001":
+                            check["claim"] = "Revenue"
+                        if invalid_audit and "-synthesis-001" in stage:
+                            check["evidence"][0]["quote"] = "Invented evidence"
+                    raw = json.dumps(data)
+                return raw, meta
+        return FigureProvider()
+
+    def figure_source(self):
+        source = self.root / "figures.txt"
+        source.write_text("[00:01] Guest: Revenue could double to 40 million next year if churn falls.", encoding="utf-8")
+        folder = self.root / "figures-run"
+        digest.prepare(source, folder, "Figures episode")
+        return folder
+
+    def test_fabricated_figure_and_quote_are_flagged_even_when_model_says_supported(self):
+        folder = self.figure_source()
+        provider = self.figure_provider("Revenue could double to 99 million, and he calls it \u201ca guaranteed win for everyone\u201d.")
+        digest.run(folder, provider)
+        issues = digest.read_json(folder / "initial-draft/review.json")["issues"]
+        details = " ".join(i["detail"] for i in issues)
+        self.assertIn("appears nowhere in the source", details)
+        self.assertIn("not in the source", details)
+        self.assertIn("revise-synthesis-001", provider.calls)
+        self.assertIn("appears nowhere", digest.read_json(folder / "requests/revise-synthesis-001.json")["prompt"])
+        self.assertIn("compared 1 figures and 1 quotations", digest.read_json(folder / "initial-draft/review.json")["coverage_notes"])
+
+    def test_supported_figures_are_not_flagged(self):
+        folder = self.figure_source()
+        provider = self.figure_provider("Revenue could double to $40 million next year if churn falls.")
+        self.assertEqual(digest.run(folder, provider)["status"], "ready_for_reader_review")
+        self.assertFalse(any(c.startswith("revise-") for c in provider.calls))
+
+    def test_audit_that_skips_a_figure_is_sent_back_once(self):
+        folder = self.figure_source()
+        provider = self.figure_provider("Revenue could double to 40 million next year if churn falls.", short_claim=True)
+        self.assertEqual(digest.run(folder, provider)["status"], "ready_for_reader_review")
+        self.assertEqual(provider.calls.count("audit-initial-synthesis-001-repair"), 1)
+        repair = digest.read_json(folder / "requests/audit-initial-synthesis-001-repair.json")
+        self.assertIn("did not examine every figure", repair["prompt"])
+        outcome = digest.read_json(folder / "stages/audit-initial-synthesis-001.review-outcome.json")
+        self.assertIn("did not examine", outcome["attempts"][0]["error"])
+
+    def test_source_checks_still_run_when_the_model_audit_cannot_be_validated(self):
+        folder = self.figure_source()
+        provider = self.figure_provider("Revenue could double to 99 million next year if churn falls.", invalid_audit=True)
+        result = digest.run(folder, provider)
+        self.assertEqual(result["status"], "review_incomplete")
+        issues = digest.read_json(folder / "initial-draft/review.json")["issues"]
+        self.assertTrue(any("99" in i["detail"] for i in issues))
+
+    def test_audit_validation_requires_whole_sentences_with_figures(self):
+        passages = [{"id": "p0001", "text": "Revenue grew. It could double to 40 million."}]
+        unit = {"paragraphs": [{"text": "Revenue grew. The guest says it could double to 40 million.", "sources": ["p0001"]}]}
+
+        def check(claim):
+            return {"checks": [{"paragraph": 1, "claim": claim, "verdict": "supported", "detail": "ok",
+                                "evidence": [{"passage": "p0001", "quote": "Revenue grew."}]}]}
+        with self.assertRaisesRegex(digest.DigestError, "did not examine every figure"):
+            digest.validate_audit(check("Revenue grew."), unit, passages)
+        digest.validate_audit(check("Revenue grew. The guest says it could double to 40 million."), unit, passages)
 
     def test_chunks_cover_all_passages_once(self):
         passages = digest.parse_transcript(self.source.read_text())

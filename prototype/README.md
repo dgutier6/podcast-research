@@ -68,6 +68,16 @@ The prototype targets a 250–350-word brief, a 3,000–3,800-word synthesis acr
 
 An optional `editor-review.json` in a prepared run uses the same `issues` and `coverage_notes` schema as model review, with exact unit keys such as `synthesis-001` or `brief`. It is fingerprinted with run settings, preserved separately, and combined with the first review before bounded revision. Adding or changing this supplement requires a new run folder. This supports transparent editorial intervention rather than presenting assisted corrections as an autonomous quality pass. Single fenced JSON responses with incidental surrounding prose are accepted; multiple competing blocks are rejected.
 
+## Deterministic source checks (version 0.5)
+
+`checks.py` adds model-free checks that run on every draft unit, including units whose model audit could not be validated:
+
+- **Figures.** Every figure in a paragraph, written as digits or words (`40 million`, `forty million`, `$40M`, `25%`, `twenty-five percent`, `500 grand`), is compared with the passages the paragraph cites and their two neighbours on either side. A figure found nowhere in the source is a material issue (it may be a derived figure; the issue says so). A figure found only in an uncited passage is a minor citation issue. Figures from the episode title/metadata pass.
+- **Quotations.** Any quoted span of three or more words must appear in the source, ignoring case and punctuation. Fabricated wording is material; exact wording in an uncited passage is minor. Short scare quotes are ignored.
+- **Audit coverage.** A claim audit is rejected unless its check excerpts together cover every figure, conditional (`if`, `would`, `could`, `assuming`) and estimate/forecast word in each paragraph. The audit prompt asks for whole-sentence excerpts in those cases. A rejection uses the existing one-attempt recovery; if that fails the unit is reported as unchecked.
+
+These flags become revision issues like any other. They check presence, not meaning: a figure swapped for a different figure that appears in the same cited passages, a wrong speaker, or a changed causal claim is not detected. The coverage rule forces the model to look at each figure and condition; it does not make the model's verdict correct. See [VALIDATION.md](VALIDATION.md) for measured behavior.
+
 ## Clean unattended evaluation
 
 `--unattended` rejects `editor-review.json` before any model call. Start with a fresh prepared folder to avoid prior checkpoints. Record the script hash, original transcript hash, model, prompts, requests, responses and token usage. Do not supply previous digests, evaluations, maps, or correction notes. Evaluate the finished output separately without editing it. Automatic source review and bounded section revisions are part of the script; assistant-written corrections are not.
